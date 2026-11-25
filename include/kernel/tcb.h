@@ -20,6 +20,10 @@ struct TCB
     uint32_t id;
 };
 
+// Stack size information
+constexpr uint32_t TCB_STACK_SIZE_WORDS = 256;
+constexpr uint32_t TCB_ALIGN_SIZE_BYTES = 1024;
+
 // Ensure that the members are at expected offsets
 static_assert(offsetof(TCB, sp) == 0);
 static_assert(offsetof(TCB, next) == sizeof(uint32_t *));

@@ -1,6 +1,6 @@
-#include "systick.h"
-#include "round_robin.h"
-#include "scb.h"
+#include "kernel/round_robin.h"
+#include "drivers/systick.h"
+#include "drivers/scb.h"
 
 static volatile uint32_t tick_counter;
 

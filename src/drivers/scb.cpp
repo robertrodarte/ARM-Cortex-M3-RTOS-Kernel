@@ -1,4 +1,4 @@
-#include "scb.h"
+#include "drivers/scb.h"
 
 ScbRegs *Scb::regs()
 {

@@ -1,0 +1,159 @@
+#include "kernel/tcb.h"
+#include "kernel/round_robin.h"
+#include "kernel/kernel.h"
+#include "drivers/systick.h"
+#include "drivers/scb.h"
+#include "drivers/uart.h"
+#include "drivers/mpu.h"
+
+// Systick intervals
+constexpr uint32_t TICK_RATE_TICKS_PER_SECOND = 1000; // 1 ms tick rate
+
+// Priority value
+constexpr uint8_t PENDSV_PRIORITY = 7;
+
+// TCB id's
+static uint32_t task_id;
+// Keep track of current TCB
+TCB *volatile current;
+
+// Prototypes
+/**
+ * @brief Private function to initialize systick
+ */
+static void _systick_init(void);
+
+/**
+ * @brief Private function to initialize mpu
+ */
+static void _mpu_init(void);
+
+/**
+ * @brief Private function to initialize scheduler
+ */
+static void _scheduler_init(void);
+
+/**
+ * @brief Private function to initialize uart
+ */
+static void _uart_init(void);
+
+/**
+ * @brief Private function to throw error
+ */
+static void error_fn();
+
+void kernel::init(void)
+{
+    // Initialize everything
+    task_id = 1;
+    _systick_init();
+    _scheduler_init();
+    _uart_init();
+
+    // Set PendSV priority
+    if (Scb::set_pendsv_priority(PENDSV_PRIORITY))
+    {
+        error_fn();
+    }
+}
+
+void kernel::create_task(uint32_t *stack_base, void (*entry_fn)(), TCB *tcb)
+{
+    // Initialize the task
+    if (tcb_init(stack_base, TCB_STACK_SIZE_WORDS, task_id++, entry_fn, tcb))
+    {
+        error_fn();
+    }
+
+    // Add new task to the scheduler
+    if (RoundRobinScheduler::add_task(tcb))
+    {
+        error_fn();
+    }
+}
+
+void kernel::log_str_message(const char *s)
+{
+    Uart0::put_str(s);
+}
+
+void kernel::log_hex_message(uint32_t hex)
+{
+    Uart0::put_hex(hex);
+}
+
+void kernel::start(void)
+{
+    // Start MPU
+    _mpu_init();
+
+    // Start SysTick peripheral
+    SysTick::start();
+
+    // Launch the first task, switch to thread mode (PSP), and never return
+    __asm volatile("svc 0");
+}
+
+uint32_t kernel::get_tick_count(void)
+{
+    return SysTick::get_tick_counter_val();
+}
+
+uint32_t kernel::get_current_task_id(void)
+{
+    return current->id;
+}
+
+void kernel::enter_critical(void)
+{
+    // Mask interrupts
+    __asm volatile("cpsid i" ::: "memory");
+}
+
+void kernel::exit_critical(void)
+{
+    // Unmask interrupts
+    __asm volatile("cpsie i" ::: "memory");
+}
+
+static void _systick_init(void)
+{
+    if (SysTick::init(SYSTICK_CLOCK_FREQ, TICK_RATE_TICKS_PER_SECOND))
+    {
+        error_fn();
+    }
+}
+
+static void _mpu_init(void)
+{
+    // Initialize the MPU
+    if (Mpu::init(reinterpret_cast<uintptr_t>(current->stack_base)))
+    {
+        error_fn();
+    }
+    // Enable memory management fault
+    Scb::enable_memory_management_fault();
+    // Enable the MPU to begin enforcing
+    Mpu::enable();
+}
+
+static void _scheduler_init(void)
+{
+    RoundRobinScheduler::init(RR_INTERVAL_MS);
+}
+
+static void _uart_init(void)
+{
+    if (Uart0::init(SYSTICK_CLOCK_FREQ, UART_BAUD_RATE))
+    {
+        error_fn();
+    }
+}
+
+static void error_fn()
+{
+    while (1)
+    {
+    }
+}

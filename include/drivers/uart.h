@@ -49,6 +49,9 @@ constexpr uint32_t UARTCTL_UARTEN = (1u << 0);
 constexpr uint32_t UARTCTL_TXE = (1u << 8);
 constexpr uint32_t UARTCTL_RXE = (1u << 9);
 
+// BAUD RATE
+constexpr uint32_t UART_BAUD_RATE = 115200;
+
 /**
  * @brief Defines UART registers
  */

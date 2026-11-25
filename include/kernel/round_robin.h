@@ -1,6 +1,9 @@
 #pragma once
-#include "tcb.h"
+#include "kernel/tcb.h"
 #include <cstdint>
+
+// Define interval
+constexpr uint32_t RR_INTERVAL_MS = 10; // 10 ms interval
 
 // Needs to be global and volatile since its shared with PendSV
 extern "C" TCB *volatile current;

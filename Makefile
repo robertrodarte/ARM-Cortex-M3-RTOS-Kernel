@@ -25,7 +25,7 @@ CXXFLAGS = $(CPUFLAGS) -g -Wall -Wextra -ffreestanding -fno-exceptions -fno-rtti
 LDFLAGS  = $(CPUFLAGS) -ffreestanding -nostdlib -T linker.ld
 
 # Set object files that get linked into the kernel
-OBJS = build/startup.o build/main.o build/tcb.o build/systick.o build/round_robin.o build/scb.o build/context_switch.o build/mpu.o 
+OBJS = build/port/startup.o build/app/main.o build/kernel/tcb.o build/drivers/systick.o build/kernel/round_robin.o build/drivers/scb.o build/port/context_switch.o build/drivers/mpu.o build/kernel/kernel.o
 
 # Set default target
 all: build/kernel.elf

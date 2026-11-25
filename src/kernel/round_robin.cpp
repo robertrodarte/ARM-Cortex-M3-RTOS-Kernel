@@ -1,12 +1,11 @@
-#include "round_robin.h"
-#include "systick.h"
-#include "tcb.h"
+#include "kernel/round_robin.h"
+#include "kernel/tcb.h"
+#include "drivers/systick.h"
 
 static uint32_t interval_ms;
 static uint32_t last_switch_tick;
 static TCB *head;
 static TCB *tail;
-TCB *volatile current;
 
 void RoundRobinScheduler::init(uint16_t interval)
 {
