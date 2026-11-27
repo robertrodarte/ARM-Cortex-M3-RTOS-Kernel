@@ -16,7 +16,7 @@ PendSV_Handler:
   ldr r1, [r1]                              /* Load the old TCB */
   str r0, [r1]                              /* Store the current stack pointer into the tasks SP. Note: SP offset is 0 */
   push {r3, lr}                             /* Save LR */
-  bl rr_select_next                         /* Calls rr_select_next to select the next TCB */
+  bl switch_tcb                             /* Calls switch_tcb to select the next TCB */
   pop {r3, lr}                              /* Restores LR */
   ldr r1, =current                          /* Grab the address of the "new" "current" pointer */
   ldr r1, [r1]                              /* Load the new TCB */

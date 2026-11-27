@@ -48,9 +48,6 @@ int main()
     // Log an entry message
     kernel::log_str_message("Hello from UART\r\n");
 
-    // Log current task ID and tick count
-    log_event();
-
     // Start the kernel
     kernel::start();
 

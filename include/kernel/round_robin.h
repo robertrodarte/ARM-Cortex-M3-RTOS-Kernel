@@ -5,14 +5,6 @@
 // Define interval
 constexpr uint32_t RR_INTERVAL_MS = 10; // 10 ms interval
 
-// Needs to be global and volatile since its shared with PendSV
-extern "C" TCB *volatile current;
-
-/**
- * @brief Selects the next task to be run
- */
-extern "C" void rr_select_next();
-
 /**
  * @brief Round Robin scheduler
  */
@@ -36,4 +28,10 @@ public:
      * @return uint8_t 0 - don't need to switch, 1 - switch
      */
     static uint8_t check_for_switch();
+
+    /**
+     * @brief Picks the next TCB to schedule
+     * @return TCB* - Next TCB to schedule
+     */
+    static TCB *pick_next(TCB *current_tcb);
 };

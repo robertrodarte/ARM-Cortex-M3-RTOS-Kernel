@@ -58,6 +58,8 @@ void Mpu::set_base_stack(uint32_t base)
 {
     // Set the range of the STACK_REGION to the new base address passed
     regs()->MPUBASE = base | MPU_BASE_VALID_BIT_SET | STACK_REGION;
+    // Wait until MPU_RBAR write has completed
+    __asm volatile("dsb" ::: "memory");
 }
 
 /**

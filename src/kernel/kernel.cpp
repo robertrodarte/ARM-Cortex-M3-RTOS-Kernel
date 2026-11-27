@@ -14,8 +14,12 @@ constexpr uint8_t PENDSV_PRIORITY = 7;
 
 // TCB id's
 static uint32_t task_id;
+
 // Keep track of current TCB
-TCB *volatile current;
+extern "C"
+{
+    TCB *volatile current;
+}
 
 // Prototypes
 /**
@@ -42,6 +46,11 @@ static void _uart_init(void);
  * @brief Private function to throw error
  */
 static void error_fn();
+
+/**
+ * @brief Selects the next task to be run
+ */
+extern "C" void switch_tcb();
 
 void kernel::init(void)
 {
@@ -85,6 +94,9 @@ void kernel::log_hex_message(uint32_t hex)
 
 void kernel::start(void)
 {
+    // Assign the task when we start if there are any
+    current = RoundRobinScheduler::pick_next(current);
+
     // Start MPU
     _mpu_init();
 
@@ -141,6 +153,8 @@ static void _mpu_init(void)
 static void _scheduler_init(void)
 {
     RoundRobinScheduler::init(RR_INTERVAL_MS);
+    // Initialize current
+    current = nullptr;
 }
 
 static void _uart_init(void)
@@ -156,4 +170,12 @@ static void error_fn()
     while (1)
     {
     }
+}
+
+extern "C" void switch_tcb(void)
+{
+    //  Get next TCB from scheduler and assign it to current
+    current = RoundRobinScheduler::pick_next(current);
+    // Set the new stack base for the MPU
+    Mpu::set_base_stack(reinterpret_cast<uintptr_t>(current->stack_base));
 }

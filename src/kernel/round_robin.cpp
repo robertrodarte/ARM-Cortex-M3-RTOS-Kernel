@@ -14,7 +14,6 @@ void RoundRobinScheduler::init(uint16_t interval)
     last_switch_tick = 0;
     head = nullptr;
     tail = nullptr;
-    current = nullptr;
 }
 
 uint8_t RoundRobinScheduler::add_task(TCB *tcb)
@@ -31,7 +30,6 @@ uint8_t RoundRobinScheduler::add_task(TCB *tcb)
         // Assign to itself
         head = tcb;
         tail = tcb;
-        current = tcb;
         // Point TCB next to head
         tcb->next = head;
     }
@@ -63,8 +61,13 @@ uint8_t RoundRobinScheduler::check_for_switch()
     return 0;
 }
 
-extern "C" void rr_select_next()
+TCB *RoundRobinScheduler::pick_next(TCB *current_tcb)
 {
-    //  Move to next TCB
-    current = current->next;
+    // If there is no TCB return the first TCB
+    if (nullptr == current_tcb)
+    {
+        return head;
+    }
+    // Return reference to next
+    return current_tcb->next;
 }
