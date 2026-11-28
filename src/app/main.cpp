@@ -1,5 +1,8 @@
 #include "kernel/kernel.h"
 
+// Testing variables
+#define MPU_ISOLATION_TEST ;
+
 // Defines
 static constexpr uint32_t LOG_SIZE = 30;
 
@@ -116,6 +119,10 @@ static void tcb2_entry_fn()
     // Define local variables
     uint32_t now = 0;
     uint32_t last = 0;
+
+#ifdef MPU_ISOLATION_TEST
+    *tcb1_stack = 0xDEADBEEF;
+#endif
 
     // Task 2 logic goes here
     while (1)
