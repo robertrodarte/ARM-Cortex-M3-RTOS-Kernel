@@ -88,12 +88,18 @@ void kernel::create_task(uint32_t *stack_base, void (*entry_fn)(), TCB *tcb)
 
 void kernel::log_str_message(const char *s)
 {
-    Uart0::put_str(s);
+    // String lives in R0
+    register const char *str_reg asm("r0") = s;
+    // Call the svc instruction
+    asm volatile("svc %0" : : "i"(CONSOLE_STR), "r"(str_reg) : "memory");
 }
 
 void kernel::log_hex_message(uint32_t hex)
 {
-    Uart0::put_hex(hex);
+    // Hex lives in R0
+    register uint32_t hex_reg asm("r0") = hex;
+    // Call the svc instruction
+    asm volatile("svc %0" : : "i"(CONSOLE_HEX), "r"(hex_reg) : "memory");
 }
 
 void kernel::start(void)

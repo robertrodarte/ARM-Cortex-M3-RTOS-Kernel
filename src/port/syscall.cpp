@@ -3,6 +3,7 @@
 #include "kernel/kernel.h"
 #include "drivers/scb.h"
 #include "kernel/config.h"
+#include "drivers/uart.h"
 
 extern "C" TCB *volatile current;
 
@@ -32,6 +33,12 @@ extern "C" void svc_dispatcher(ExceptionFrame *frame, uint32_t n)
     case EXIT_CRITICAL:
         // Write BASEPRI
         asm volatile("msr basepri, %0" ::"r"(frame->r0) : "memory");
+        break;
+    case CONSOLE_STR:
+        Uart0::put_str(reinterpret_cast<const char *>(frame->r0));
+        break;
+    case CONSOLE_HEX:
+        Uart0::put_hex(frame->r0);
         break;
     default:
         break;
