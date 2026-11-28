@@ -61,4 +61,8 @@ launch_first_task:
   ldmia r1!, {r4-r11}                       /* Loads r4-r11 from lowest address upward. Replace r1 with highest address once done */
   msr PSP, r1                               /* Point PSP at hardware frame */
   ldr lr, =0xFFFFFFFD                       /* Return to Thread mode, using the PSP */
+  mrs r0, CONTROL                           /* Load the control register contents */
+  orr r0, r0, #1                            /* Set bit 0 to make thread mode unprivileged */
+  msr CONTROL, r0                           /* Write the new value back to CONTROL register */
+  isb                                       /* Fetch instructions again with new values */
   bx lr                                     /* Load hardware frame */
