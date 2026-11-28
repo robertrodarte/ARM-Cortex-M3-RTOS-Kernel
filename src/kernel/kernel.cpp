@@ -155,6 +155,18 @@ void kernel::exit_critical(uint32_t key)
     asm volatile("svc %0" ::"i"(EXIT_CRITICAL), "r"(key_reg) : "memory");
 }
 
+void kernel::set_shared_region(void *base)
+{
+    // Check for null pointer
+    if ((nullptr == base) || (reinterpret_cast<uintptr_t>(base) % 256))
+    {
+        error_fn();
+    }
+
+    // Configure the shared region
+    Mpu::set_shared_region(reinterpret_cast<uintptr_t>(base));
+}
+
 static void _systick_init(void)
 {
     if (SysTick::init(SYSTICK_CLOCK_FREQ, TICK_RATE_TICKS_PER_SECOND))

@@ -15,11 +15,14 @@ struct LogBuffer
 // Variables
 TCB tcb1, tcb2, tcb3; // Create TCBs
 
-// Define a log buffer array
-LogBuffer log_buf[LOG_SIZE];
-
-// Shared index for log buffer
-volatile uint32_t log_buffer_index;
+// Define the log buffer struct
+struct Logger
+{
+    LogBuffer log_entries[LOG_SIZE];
+    volatile uint32_t index;
+};
+static_assert(sizeof(Logger) <= 256);
+alignas(256) Logger logger;
 
 // Define each TCB's task stack
 alignas(TCB_ALIGN_SIZE_BYTES) uint32_t tcb1_stack[TCB_STACK_SIZE_WORDS];
@@ -47,6 +50,9 @@ int main()
 
     // Log an entry message
     kernel::log_str_message("Hello from UART\r\n");
+
+    // Configure the shared region
+    kernel::set_shared_region(&logger);
 
     // Start the kernel
     kernel::start();
@@ -83,18 +89,18 @@ static void tcb1_entry_fn()
         last = now;
 
         // Dump the log_buf if full
-        if ((LOG_SIZE == log_buffer_index) && !dumped)
+        if ((LOG_SIZE == logger.index) && !dumped)
         {
             for (uint32_t i = 0; i < LOG_SIZE; i++)
             {
                 // Print the task ID
                 kernel::log_str_message("id: ");
-                kernel::log_hex_message(log_buf[i].id);
+                kernel::log_hex_message(logger.log_entries[i].id);
                 kernel::log_str_message("\r\n");
 
                 // Print the tick
                 kernel::log_str_message("tick: ");
-                kernel::log_hex_message(log_buf[i].tick);
+                kernel::log_hex_message(logger.log_entries[i].tick);
                 kernel::log_str_message("\r\n");
             }
             dumped = true;
@@ -154,10 +160,10 @@ static void log_event()
     uint32_t key = kernel::enter_critical();
 
     // Check if buffer is full
-    if (LOG_SIZE > log_buffer_index)
+    if (LOG_SIZE > logger.index)
     {
         // Store current values and increment index
-        log_buf[log_buffer_index++] = {kernel::get_current_task_id(), kernel::get_tick_count()};
+        logger.log_entries[logger.index++] = {kernel::get_current_task_id(), kernel::get_tick_count()};
     }
 
     kernel::exit_critical(key);

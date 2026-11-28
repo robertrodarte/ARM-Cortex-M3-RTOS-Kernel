@@ -8,6 +8,7 @@ constexpr uint32_t FLASH_BASE_ADDRESS = 0x00000000;
 // Define flash and stack region
 constexpr uint8_t FLASH_REGION = 0;
 constexpr uint8_t STACK_REGION = 1;
+constexpr uint8_t SHARED_REGION = 2;
 
 // Define base address and register offsets for MPU
 constexpr uint32_t MPU_BASE_ADDRESS = 0xE000E000;
@@ -43,6 +44,7 @@ constexpr uint32_t MPU_MPUATTR_XN = (1u << 28);       // Instruction fetches are
 // Define SIZE values (2^(SIZE + 1))
 constexpr uint32_t MPU_STACK_REGION_SIZE = (9u << MPU_MPUATTR_REGION_SIZE_SHIFT);  // 1KB
 constexpr uint32_t MPU_FLASH_REGION_SIZE = (17u << MPU_MPUATTR_REGION_SIZE_SHIFT); // 256 KB
+constexpr uint32_t MPU_SHARED_REGION_SIZE = (7u << MPU_MPUATTR_REGION_SIZE_SHIFT); // 256 B
 
 // Define S,C,B bit configurations
 constexpr uint32_t MPU_FLASH_SCB_CONFIG = (2u << MPU_MPUATTR_SCB_SHIFT);
@@ -57,6 +59,9 @@ constexpr uint32_t MPU_FLASH_CONFIG =
     (MPU_MPUATTR_EN | MPU_FLASH_REGION_SIZE | MPU_FLASH_SCB_CONFIG | MPU_FLASH_AP_CONFIG);
 constexpr uint32_t MPU_STACK_CONFIG =
     (MPU_MPUATTR_EN | MPU_STACK_REGION_SIZE | MPU_SRAM_SCB_CONFIG | MPU_STACK_AP_CONFIG | MPU_MPUATTR_XN);
+// Define shared region configurations
+constexpr uint32_t MPU_SHARED_CONFIG =
+    (MPU_MPUATTR_EN | MPU_SHARED_REGION_SIZE | MPU_SRAM_SCB_CONFIG | MPU_STACK_AP_CONFIG | MPU_MPUATTR_XN);
 
 /**
  * @brief Define MPU registers
@@ -128,4 +133,10 @@ public:
      * @param base: Base address of TCB stack
      */
     static void set_base_stack(uint32_t base);
+
+    /**
+     * @brief Configures the shared region
+     * @param base: Base address of the shared region
+     */
+    static void set_shared_region(uint32_t base);
 };

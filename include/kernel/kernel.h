@@ -53,4 +53,10 @@ uint32_t enter_critical(void);
  * @brief Exits the critical section
  */
 void exit_critical(uint32_t key);
+
+/**
+ * @brief Set the shared region
+ * @param base - Base address of the shared region
+ */
+void set_shared_region(void *base);
 } // namespace kernel
