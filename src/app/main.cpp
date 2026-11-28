@@ -1,8 +1,5 @@
 #include "kernel/kernel.h"
 
-// Testing variables
-#define MPU_ISOLATION_TEST ;
-
 // Defines
 static constexpr uint32_t LOG_SIZE = 30;
 

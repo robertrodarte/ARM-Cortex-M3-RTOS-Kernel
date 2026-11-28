@@ -386,6 +386,50 @@ Continuing.
 0xe000ed34:     0x00001000
 ```
 
+## [Milestone 5: MPU Task Isolation](#tags)
+
+### Test 1: Prove MPU enforces per-task isolation
+
+```bash
+# Set breakpoint on MemManage_Handler
+(gdb) break MemManage_Handler
+
+# Go to breakpoint
+(gdb) continue
+Continuing.
+
+# Once handler is reached (from fault injection in task 2), print values
+(gdb) printf "CFSR  = 0x%08x\n", *(unsigned int*)0xE000ED28
+CFSR  = 0x00000082 # Expected - Data access violation
+
+(gdb) printf "MMFAR = 0x%08x\n", *(unsigned int*)0xE000ED34
+MMFAR = 0x20000400 # Expected - Task 1 stack address written by task 2
+
+(gdb) printf "HFSR  = 0x%08x\n", *(unsigned int*)0xE000ED2C
+HFSR  = 0x00000000 # No escalation to HardFault
+
+(gdb) printf "PSP   = 0x%08x\n", $psp
+PSP   = 0x20000bd0 # Inside task 2 stack, task 2 is the attacker
+
+(gdb) printf "LR    = 0x%08x\n", $lr
+LR    = 0xfffffffd # Fault came from a task on the PSP
+
+(gdb) printf "PC    = 0x%08x\n", *(unsigned int*)($psp + 24)
+PC    = 0x0000026e # Instruction that faulted
+
+(gdb) info line *(*(unsigned int*)($psp + 24))
+Line 124 of "src/app/main.cpp" # The attack line in task 2
+
+(gdb) x/i *(unsigned int*)($psp + 24)
+0x26e <tcb2_entry_fn()+18>:  str     r2, [r3, #0] # The blocked write
+
+(gdb) p &tcb1_stack
+$1 = (uint32_t (*)[256]) 0x20000400 <tcb1_stack> # Victim stack
+
+(gdb) p &tcb2_stack
+$2 = (uint32_t (*)[256]) 0x20000800 <tcb2_stack> # Attacker stack
+```
+
 ## Tags
 
 Milestone 1: [milestone-1-boot-memory](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/releases/tag/v1.0.1)  
