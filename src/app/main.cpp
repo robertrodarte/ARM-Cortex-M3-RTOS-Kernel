@@ -151,7 +151,7 @@ static void tcb3_entry_fn()
  */
 static void log_event()
 {
-    kernel::enter_critical();
+    uint32_t key = kernel::enter_critical();
 
     // Check if buffer is full
     if (LOG_SIZE > log_buffer_index)
@@ -160,5 +160,5 @@ static void log_event()
         log_buf[log_buffer_index++] = {kernel::get_current_task_id(), kernel::get_tick_count()};
     }
 
-    kernel::exit_critical();
+    kernel::exit_critical(key);
 }

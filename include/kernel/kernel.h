@@ -47,10 +47,10 @@ uint32_t get_current_task_id(void);
 /**
  * @brief Enters the critical section
  */
-void enter_critical(void);
+uint32_t enter_critical(void);
 
 /**
  * @brief Exits the critical section
  */
-void exit_critical(void);
+void exit_critical(uint32_t key);
 } // namespace kernel

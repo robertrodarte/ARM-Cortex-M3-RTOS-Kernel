@@ -31,6 +31,24 @@ uint8_t Scb::set_pendsv_priority(uint8_t priority)
     return 0;
 }
 
+uint8_t Scb::set_systick_priority(uint8_t priority)
+{
+    // Catch out of range priority
+    if (MAX_SYSTICK_PRIORITY < priority)
+    {
+        return 1;
+    }
+
+    // Clear the current priority
+    regs()->SYSPRI3 &= ~(SYSPRI3_SYSTICK_MASK);
+
+    // Set the priority BITs
+    regs()->SYSPRI3 |= (priority << SYSPRI3_SYSTICK_PRIORITY_BIT_SHIFT);
+
+    // Return success
+    return 0;
+}
+
 void Scb::enable_memory_management_fault()
 {
     // Set the memory management fault bit

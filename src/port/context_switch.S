@@ -29,6 +29,32 @@ PendSV_Handler:
 .thumb_func                                 /* Thumb mode function entry point */
 
 SVC_Handler:
+  /* Determine where we came from */
+  tst lr, #4                                /* Check bit 2 to determine which frame (PSP or MSP)*/
+  bne bit_set                               /* If bit is set, frame is PSP */
+  mrs r0, MSP                               /* If bit is clear, frame is MSP */
+  b have_frame                              /* Skip PSP line */
+
+bit_set:
+  mrs r0, PSP                             /* Frame is on PSP */
+
+/* Read N (svc #N) and decide what to do */
+have_frame:
+  ldr r2, [r0, #24]                       /* Load the PC value (address after svc instruction) */
+  ldrb r1, [r2, #-2]                      /* Load N, which is low byte of svc instruction */
+  cmp r1, #0                              /* If N is 0, handle the launch code */
+  bne dispatch                            /* Otherwise, call dispatcher */
+  tst lr, #4                              /* If N = 0, ensure we only relaunch if bit 2 is MSP */
+  beq launch_first_task                   /* Launch first task */
+
+/* Call dispatcher with N */
+dispatch:                                 /* Dispatcher path (R0 = frame, R1 = N) */
+  push {r3, lr}                           /* Save EXC_RETURN to return to later */
+  bl svc_dispatcher                       /* Call C++ dispatcher */
+  pop {r3, lr}                            /* Grab saved LR */
+  bx lr                                   /* Exception return, hardware pops frames */
+
+launch_first_task:
   ldr r1, =current                          /* Grab the address of the "current" pointer */
   ldr r1, [r1]                              /* Grab the current TCB */
   ldr r1, [r1]                              /* Grab the current TCB's SP. Note: SP offset is 0 */

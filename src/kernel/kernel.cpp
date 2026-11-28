@@ -5,12 +5,10 @@
 #include "drivers/scb.h"
 #include "drivers/uart.h"
 #include "drivers/mpu.h"
+#include "kernel/config.h"
 
 // Systick intervals
 constexpr uint32_t TICK_RATE_TICKS_PER_SECOND = 1000; // 1 ms tick rate
-
-// Priority value
-constexpr uint8_t PENDSV_PRIORITY = 7;
 
 // TCB id's
 static uint32_t task_id;
@@ -65,6 +63,12 @@ void kernel::init(void)
     {
         error_fn();
     }
+
+    // Set SysTick priority
+    if (Scb::set_systick_priority(SYSTICK_PRIORITY))
+    {
+        error_fn();
+    }
 }
 
 void kernel::create_task(uint32_t *stack_base, void (*entry_fn)(), TCB *tcb)
@@ -109,24 +113,40 @@ void kernel::start(void)
 
 uint32_t kernel::get_tick_count(void)
 {
-    return SysTick::get_tick_counter_val();
+    // Result lives in R0
+    register uint32_t result asm("r0");
+    // Call the svc instruction
+    asm volatile("svc %1" : "=r"(result) : "i"(GET_TICK) : "memory");
+    // Return the count
+    return result;
 }
 
 uint32_t kernel::get_current_task_id(void)
 {
-    return current->id;
+    // Result lives in R0
+    register uint32_t result asm("r0");
+    // Call the svc instruction
+    asm volatile("svc %1" : "=r"(result) : "i"(GET_TASK_ID) : "memory");
+    // Return the count
+    return result;
 }
 
-void kernel::enter_critical(void)
+uint32_t kernel::enter_critical(void)
 {
-    // Mask interrupts
-    __asm volatile("cpsid i" ::: "memory");
+    // Result lives in R0
+    register uint32_t key asm("r0");
+    // Call the svc instruction
+    asm volatile("svc %1" : "=r"(key) : "i"(ENTER_CRITICAL) : "memory");
+    // Return the count
+    return key;
 }
 
-void kernel::exit_critical(void)
+void kernel::exit_critical(uint32_t key)
 {
-    // Unmask interrupts
-    __asm volatile("cpsie i" ::: "memory");
+    // Key lives in R0
+    register uint32_t key_reg asm("r0") = key;
+    // Call the svc instruction
+    asm volatile("svc %0" ::"i"(EXIT_CRITICAL), "r"(key_reg) : "memory");
 }
 
 static void _systick_init(void)

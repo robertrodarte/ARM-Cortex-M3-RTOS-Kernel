@@ -27,6 +27,11 @@ constexpr uint16_t SYSPRI3_PENDSV_PRIORITY_BIT_SHIFT = 21;
 constexpr uint32_t SYSPRI3_PENDSV_MASK = (7u << SYSPRI3_PENDSV_PRIORITY_BIT_SHIFT);
 constexpr uint8_t MAX_PENDSV_PRIORITY = 7;
 
+// Define SysTick priority values
+constexpr uint16_t SYSPRI3_SYSTICK_PRIORITY_BIT_SHIFT = 29;
+constexpr uint32_t SYSPRI3_SYSTICK_MASK = (7u << SYSPRI3_SYSTICK_PRIORITY_BIT_SHIFT);
+constexpr uint8_t MAX_SYSTICK_PRIORITY = 7;
+
 // Define SYSHNDCTRL bits
 constexpr uint32_t SYSHNDCTRL_MEM_MGMT_FAULT_EN = (1u << 16);
 
@@ -86,10 +91,18 @@ public:
     static void pend_pendsv();
 
     /**
-     * @brief Set the PendSV priority (Note: Range = 0-7, Low = High Priority)
+     * @brief Set the PendSV priority
+     * @param priority - Priority level (Note: Range = 0-7, Low = High Priority)
      * @return uint8_t 0 - Set successful, 1 - otherwise
      */
     static uint8_t set_pendsv_priority(uint8_t priority);
+
+    /**
+     * @brief Set the SysTick priority
+     * @param priority - Priority level (Note: Range = 0-7, Low = High Priority)
+     * @return uint8_t 0 - Set successful, 1 - otherwise
+     */
+    static uint8_t set_systick_priority(uint8_t priority);
 
     /**
      * @brief Enables the memory management fault
