@@ -29,11 +29,25 @@ alignas(TCB_ALIGN_SIZE_BYTES) uint32_t tcb1_stack[TCB_STACK_SIZE_WORDS];
 alignas(TCB_ALIGN_SIZE_BYTES) uint32_t tcb2_stack[TCB_STACK_SIZE_WORDS];
 alignas(TCB_ALIGN_SIZE_BYTES) uint32_t tcb3_stack[TCB_STACK_SIZE_WORDS];
 
+// Initialize MPU fault
+#ifdef DEMO_BUILD
+TCB tcb4;
+alignas(TCB_ALIGN_SIZE_BYTES) uint32_t tcb4_stack[TCB_STACK_SIZE_WORDS];
+static void tcb4_entry_fn();
+#endif
+
 // Prototypes
 static void tcb1_entry_fn();
 static void tcb2_entry_fn();
 static void tcb3_entry_fn();
+
+#ifndef DEMO_BUILD
 static void log_event();
+#endif
+
+#ifdef DEMO_BUILD
+static void wait_ticks(uint32_t n);
+#endif
 
 /**
  * @brief Main function
@@ -48,8 +62,15 @@ int main()
     kernel::create_task(tcb2_stack, tcb2_entry_fn, &tcb2);
     kernel::create_task(tcb3_stack, tcb3_entry_fn, &tcb3);
 
+#ifdef DEMO_BUILD
+    // Initialize MPU Fault
+    kernel::create_task(tcb4_stack, tcb4_entry_fn, &tcb4);
+    // Log an entry message
+    kernel::log_str_message("Hello World!\r\n");
+#else
     // Log an entry message
     kernel::log_str_message("Hello from UART\r\n");
+#endif
 
     // Configure the shared region
     kernel::set_shared_region(&logger);
@@ -66,16 +87,23 @@ int main()
  */
 static void tcb1_entry_fn()
 {
+#ifdef DEMO_BUILD
+    while (1)
+    {
+        // Print alive message every 1 sec
+        wait_ticks(1000);
+        uint32_t key = kernel::enter_critical();
+        kernel::log_str_message("[TICK COUNT: ");
+        kernel::log_hex_message(kernel::get_tick_count());
+        kernel::log_str_message("] ");
+        kernel::log_str_message("Hello from Task 1... I am alive!\r\n");
+        kernel::exit_critical(key);
+    }
+#else
     // Define local variables
     uint32_t now = 0;
     uint32_t last = 0;
     bool dumped = false;
-
-#ifdef MPU_FAULT_TEST
-    // Run a fault injection
-    volatile uint32_t *pVolatileUint = reinterpret_cast<volatile uint32_t *>(0x00001000);
-    *pVolatileUint = 0xDEADBEEF;
-#endif
 
     // Task 1 logic goes here
     while (1)
@@ -106,6 +134,7 @@ static void tcb1_entry_fn()
             dumped = true;
         }
     }
+#endif
 }
 
 /**
@@ -113,13 +142,22 @@ static void tcb1_entry_fn()
  */
 static void tcb2_entry_fn()
 {
+#ifdef DEMO_BUILD
+    while (1)
+    {
+        // Print alive message every 1 sec
+        wait_ticks(1000);
+        uint32_t key = kernel::enter_critical();
+        kernel::log_str_message("[TICK COUNT: ");
+        kernel::log_hex_message(kernel::get_tick_count());
+        kernel::log_str_message("] ");
+        kernel::log_str_message("Hello from Task 2... I am alive!\r\n");
+        kernel::exit_critical(key);
+    }
+#else
     // Define local variables
     uint32_t now = 0;
     uint32_t last = 0;
-
-#ifdef MPU_ISOLATION_TEST
-    *tcb1_stack = 0xDEADBEEF;
-#endif
 
     // Task 2 logic goes here
     while (1)
@@ -132,6 +170,7 @@ static void tcb2_entry_fn()
         }
         last = now;
     }
+#endif
 }
 
 /**
@@ -139,6 +178,19 @@ static void tcb2_entry_fn()
  */
 static void tcb3_entry_fn()
 {
+#ifdef DEMO_BUILD
+    while (1)
+    {
+        // Print alive message every 1 sec
+        wait_ticks(1000);
+        uint32_t key = kernel::enter_critical();
+        kernel::log_str_message("[TICK COUNT: ");
+        kernel::log_hex_message(kernel::get_tick_count());
+        kernel::log_str_message("] ");
+        kernel::log_str_message("Hello from Task 3... I am alive!\r\n");
+        kernel::exit_critical(key);
+    }
+#else
     // Define local variables
     uint32_t now = 0;
     uint32_t last = 0;
@@ -154,8 +206,30 @@ static void tcb3_entry_fn()
         }
         last = now;
     }
+#endif
 }
 
+#ifdef DEMO_BUILD
+static void tcb4_entry_fn()
+{
+    // Define the message
+    char msg[] = "Attacking in Ns\n";
+    for (int i = 5; i > 0; i--)
+    {
+        // Set the second
+        msg[13] = ('0' + i);
+        // Print the message
+        kernel::log_str_message(msg);
+        wait_ticks(1000);
+    }
+
+    // Attack task 1's stack
+    kernel::log_str_message("Attacking!\r\n\r\n");
+    *tcb1_stack = 0xDEADBEEF;
+}
+#endif
+
+#ifndef DEMO_BUILD
 /**
  * @brief Record a log event for task ID and tick count
  */
@@ -172,3 +246,19 @@ static void log_event()
 
     kernel::exit_critical(key);
 }
+#endif
+
+#ifdef DEMO_BUILD
+/**
+ * @brief Wait `n` amount of ticks
+ * @param uint32_t n: Amount of ticks to wait (1000 ticks = 1s)
+ */
+static void wait_ticks(uint32_t n)
+{
+    uint32_t start = kernel::get_tick_count();
+    while (kernel::get_tick_count() - start < n)
+    {
+        // Wait here
+    }
+}
+#endif

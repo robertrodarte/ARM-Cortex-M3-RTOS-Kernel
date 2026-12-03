@@ -22,6 +22,9 @@ CXX = arm-none-eabi-g++
 CPUFLAGS = -mcpu=cortex-m3 -mthumb
 ASFLAGS  = $(CPUFLAGS) -g
 CXXFLAGS = $(CPUFLAGS) -g -Wall -Wextra -ffreestanding -fno-exceptions -fno-rtti -Iinclude
+ifeq ($(DEMO), 1)
+CXXFLAGS += -DDEMO_BUILD
+endif
 LDFLAGS  = $(CPUFLAGS) -ffreestanding -nostdlib -T linker.ld
 
 # Set object files that get linked into the kernel
