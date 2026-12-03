@@ -47,6 +47,7 @@ static void log_event();
 
 #ifdef DEMO_BUILD
 static void wait_ticks(uint32_t n);
+static void log_tick_count();
 #endif
 
 /**
@@ -92,12 +93,7 @@ static void tcb1_entry_fn()
     {
         // Print alive message every 1 sec
         wait_ticks(1000);
-        uint32_t key = kernel::enter_critical();
-        kernel::log_str_message("[TICK COUNT: ");
-        kernel::log_hex_message(kernel::get_tick_count());
-        kernel::log_str_message("] ");
-        kernel::log_str_message("Hello from Task 1... I am alive!\r\n");
-        kernel::exit_critical(key);
+        log_tick_count();
     }
 #else
     // Define local variables
@@ -147,12 +143,7 @@ static void tcb2_entry_fn()
     {
         // Print alive message every 1 sec
         wait_ticks(1000);
-        uint32_t key = kernel::enter_critical();
-        kernel::log_str_message("[TICK COUNT: ");
-        kernel::log_hex_message(kernel::get_tick_count());
-        kernel::log_str_message("] ");
-        kernel::log_str_message("Hello from Task 2... I am alive!\r\n");
-        kernel::exit_critical(key);
+        log_tick_count();
     }
 #else
     // Define local variables
@@ -183,12 +174,7 @@ static void tcb3_entry_fn()
     {
         // Print alive message every 1 sec
         wait_ticks(1000);
-        uint32_t key = kernel::enter_critical();
-        kernel::log_str_message("[TICK COUNT: ");
-        kernel::log_hex_message(kernel::get_tick_count());
-        kernel::log_str_message("] ");
-        kernel::log_str_message("Hello from Task 3... I am alive!\r\n");
-        kernel::exit_critical(key);
+        log_tick_count();
     }
 #else
     // Define local variables
@@ -260,5 +246,27 @@ static void wait_ticks(uint32_t n)
     {
         // Wait here
     }
+}
+
+/**
+ * @brief Logs tick count
+ */
+static void log_tick_count()
+{
+    // Print current tick count
+    uint32_t key = kernel::enter_critical();
+    uint32_t count = kernel::get_tick_count();
+    char tick_msg[] = "[TICK COUNT: 0000] ";
+    tick_msg[13] = ('0' + ((count / 1000) % 10));
+    tick_msg[14] = ('0' + ((count / 100) % 10));
+    tick_msg[15] = ('0' + ((count / 10) % 10));
+    tick_msg[16] = ('0' + ((count) % 10));
+    kernel::log_str_message(tick_msg);
+
+    // Print alive message with task ID
+    char id_msg[] = "Hello from Task  ... I am alive!\r\n";
+    id_msg[16] = ('0' + kernel::get_current_task_id());
+    kernel::log_str_message(id_msg);
+    kernel::exit_critical(key);
 }
 #endif
