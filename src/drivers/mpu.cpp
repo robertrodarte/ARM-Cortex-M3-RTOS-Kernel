@@ -67,14 +67,3 @@ void Mpu::set_shared_region(uint32_t base)
     // Configure the shared region
     configure_region(SHARED_REGION, base, MPU_SHARED_CONFIG);
 }
-
-/**
- * @brief Code that runs when there is a memory fault
- */
-extern "C" void MemManage_Handler()
-{
-    while (1)
-    {
-        // Handle fault
-    }
-}

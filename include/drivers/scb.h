@@ -19,6 +19,9 @@ constexpr uint32_t SCB_HFAULTSTAT_OFFSET = 0xD2C;
 constexpr uint32_t SCB_MMADDR_OFFSET = 0xD34;
 constexpr uint32_t SCB_FAULTADDR_OFFSET = 0xD38;
 
+// Define CFSR bits
+constexpr uint8_t CFSR_MMAR_VALID_BIT = 7;
+
 // Define INTCTRL bits
 constexpr uint32_t INTCTRL_PEND_PENDSV_BIT = (1u << 28);
 
@@ -34,6 +37,13 @@ constexpr uint8_t MAX_SYSTICK_PRIORITY = 7;
 
 // Define SYSHNDCTRL bits
 constexpr uint32_t SYSHNDCTRL_MEM_MGMT_FAULT_EN = (1u << 16);
+
+// Used to print MPU fault status
+constexpr uint32_t IACCVIOL_FLAG = (1u << 0);
+constexpr uint32_t DACCVIOL_FLAG = (1u << 1);
+constexpr uint32_t MUNSTKERR_FLAG = (1u << 3);
+constexpr uint32_t MSTKERR_FLAG = (1u << 4);
+constexpr uint32_t MMARVALID_FLAG = (1u << 7);
 
 /**
  * @brief Define SCB registers
@@ -108,4 +118,16 @@ public:
      * @brief Enables the memory management fault
      */
     static void enable_memory_management_fault();
+
+    /**
+     * @brief Return value of FAULTSTAT register
+     * @return Value of FAULTSTAT register
+     */
+    static uint32_t get_cfsr(void);
+
+    /**
+     * @brief Return value of MMADDR register
+     * @return Value of MMADDR register
+     */
+    static uint32_t get_mmfar(void);
 };

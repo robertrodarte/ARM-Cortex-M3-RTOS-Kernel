@@ -54,3 +54,21 @@ void Scb::enable_memory_management_fault()
     // Set the memory management fault bit
     regs()->SYSHNDCTRL |= SYSHNDCTRL_MEM_MGMT_FAULT_EN;
 }
+
+/**
+ * @brief Return value of FAULTSTAT register
+ * @return Value of FAULTSTAT register
+ */
+uint32_t Scb::get_cfsr(void)
+{
+    return regs()->FAULTSTAT;
+}
+
+/**
+ * @brief Return value of MMADDR register
+ * @return Value of MMADDR register
+ */
+uint32_t Scb::get_mmfar(void)
+{
+    return regs()->MMADDR;
+}

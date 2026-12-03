@@ -46,6 +46,12 @@ static void _uart_init(void);
 static void error_fn();
 
 /**
+ * @brief Print MPU fault message
+ * @param uint32_t status: Register val of CFSR
+ */
+static void print_mem_fault(uint32_t status);
+
+/**
  * @brief Selects the next task to be run
  */
 extern "C" void switch_tcb();
@@ -210,10 +216,73 @@ static void error_fn()
     }
 }
 
+static void print_mem_fault(uint32_t status)
+{
+    // Print fault banner
+    Uart0::put_str("*** MPU FAULT ***\r\n");
+    Uart0::put_str("Task ID: ");
+    Uart0::put_hex(current->id);
+    Uart0::put_str("\r\n");
+
+    // Print Fault message
+    Uart0::put_str("Type: ");
+    if (status & IACCVIOL_FLAG)
+    {
+        Uart0::put_str("Instruction access violation\r\n");
+    }
+    else if (status & DACCVIOL_FLAG)
+    {
+        Uart0::put_str("Data access violation\r\n");
+    }
+    else if (status & MUNSTKERR_FLAG)
+    {
+        Uart0::put_str("Fault on exception return (unstacking)\r\n");
+    }
+    else if (status & MSTKERR_FLAG)
+    {
+        Uart0::put_str("Fault on exception entry (stacking)\r\n");
+    }
+    else
+    {
+        // Return if no bits are set
+        Uart0::put_str("Uknown\r\n");
+    }
+
+    // Print address if valid bit set
+    if (status & MMARVALID_FLAG)
+    {
+        Uart0::put_str("Address: ");
+        Uart0::put_hex(Scb::get_mmfar());
+        Uart0::put_str("\r\n");
+    }
+    else
+    {
+        // Return if no bits are set
+        Uart0::put_str("Uknown\r\n");
+    }
+}
+
+/**
+ * @brief Code to run a context switch
+ */
 extern "C" void switch_tcb(void)
 {
     //  Get next TCB from scheduler and assign it to current
     current = RoundRobinScheduler::pick_next(current);
     // Set the new stack base for the MPU
     Mpu::set_base_stack(reinterpret_cast<uintptr_t>(current->stack_base));
+}
+
+/**
+ * @brief Code that runs when there is a memory fault
+ */
+extern "C" void MemManage_Handler()
+{
+    // Grab FAULTSTATUS and print message
+    uint32_t reg_val = Scb::get_cfsr();
+    print_mem_fault(reg_val);
+    while (1)
+    {
+        // halt
+    }
 }
