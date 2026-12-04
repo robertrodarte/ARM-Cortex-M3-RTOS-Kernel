@@ -19,9 +19,6 @@ constexpr uint32_t SCB_HFAULTSTAT_OFFSET = 0xD2C;
 constexpr uint32_t SCB_MMADDR_OFFSET = 0xD34;
 constexpr uint32_t SCB_FAULTADDR_OFFSET = 0xD38;
 
-// Define CFSR bits
-constexpr uint8_t CFSR_MMAR_VALID_BIT = 7;
-
 // Define INTCTRL bits
 constexpr uint32_t INTCTRL_PEND_PENDSV_BIT = (1u << 28);
 

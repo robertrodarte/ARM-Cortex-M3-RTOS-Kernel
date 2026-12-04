@@ -430,12 +430,84 @@ $1 = (uint32_t (*)[256]) 0x20000400 <tcb1_stack> # Victim stack
 $2 = (uint32_t (*)[256]) 0x20000800 <tcb2_stack> # Attacker stack
 ```
 
+## Demo: MPU task isolation (live)
+
+The demo build adds a fourth, unprivileged "attacker" task. Tasks 1-3 print a live
+"alive" message every second while task 4 counts down. After 5 seconds, task 4 writes into
+task 1's stack. The MPU blocks the write, and the MemManage handler prints a fault report
+over UART and halts the system.
+
+There are two builds:
+
+| Build                 | Command       | Output                                                                         |
+| --------------------- | ------------- | ------------------------------------------------------------------------------ |
+| Measurement (default) | `make`        | Buffered log of 30 context switches, printed once at the end (accurate timing) |
+| Demo                  | `make DEMO=1` | Live output from every task + attacker countdown + fault report                |
+
+Note: `make` doesn't track compiler flags, so always run `make clean` when switching
+between the two builds.
+
+Step 1: Build the demo
+
+```bash
+make clean && make DEMO=1
+```
+
+Step 2: Run it in QEMU
+
+```bash
+~/toolchains/qemu-src/build/qemu-system-arm -M lm3s6965evb -nographic -kernel build/kernel.elf
+```
+
+Quit QEMU with `Ctrl+A`, then `X` (the system halts after the fault, so it doesn't exit on its own).
+
+### Expected output
+
+```text
+Hello World!
+Attacking in 5s
+[TICK COUNT: 1001] Hello from Task 1... I am alive!
+[TICK COUNT: 1011] Hello from Task 2... I am alive!
+[TICK COUNT: 1021] Hello from Task 3... I am alive!
+Attacking in 4s
+[TICK COUNT: 2001] Hello from Task 1... I am alive!
+[TICK COUNT: 2011] Hello from Task 2... I am alive!
+[TICK COUNT: 2021] Hello from Task 3... I am alive!
+...
+Attacking in 1s
+[TICK COUNT: 5001] Hello from Task 1... I am alive!
+[TICK COUNT: 5011] Hello from Task 2... I am alive!
+[TICK COUNT: 5021] Hello from Task 3... I am alive!
+Attacking!
+
+*** MPU FAULT ***
+Task ID: 0x00000004
+Type: Data access violation
+Address: 0x20000400
+```
+
+### Reading the output
+
+- **Tick stamps 10 ticks apart** (1001, 1011, 1021): each task gets a 10 ms round-robin time
+  slice (1 ms SysTick). An occasional +1 tick is QEMU timer jitter.
+- **1000 ticks between rounds**: every task waits 1 second (`wait_ticks(1000)`) between
+  messages. The waits overlap because the kernel is preemptive: while one task waits,
+  SysTick keeps switching to the others.
+- **Lines never mix**: each multi-part line is printed inside `kernel::enter_critical()` /
+  `exit_critical()`, which raises BASEPRI so SysTick and PendSV can't switch tasks
+  mid-line.
+- **Task ID 4**: the attacker task caused the fault.
+- **Data access violation**: CFSR bit 1 (DACCVIOL), a blocked data write.
+- **Address 0x20000400**: MMFAR, the start of `tcb1_stack`. Task 4 tried to write task 1's
+  stack, and the MPU stopped it before the write happened.
+
 ## Tags
 
-Milestone 1: [milestone-1-boot-memory](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/releases/tag/v1.0.1)  
-Milestone 2: [milestone-2-in-progress]()  
-Milestone 3: TODO  
-Milestone 4: TODO
+Milestone 1: [v1.0.1](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/releases/tag/v1.0.1)  
+Milestone 2: [v2.0.0](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/tree/v2.0.0)  
+Milestone 3: [v3.0.0](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/tree/v3.0.0)  
+Milestone 4: [v4.0.0](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/tree/v4.0.0)  
+Milestone 5: [v5.0.0](https://github.com/robertrodarte/ARM-Cortex-M3-RTOS-Kernel/tree/v5.0.0)
 
 ## Referenced documentation
 

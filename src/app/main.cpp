@@ -199,7 +199,7 @@ static void tcb3_entry_fn()
 static void tcb4_entry_fn()
 {
     // Define the message
-    char msg[] = "Attacking in Ns\n";
+    char msg[] = "Attacking in Ns\r\n";
     for (int i = 5; i > 0; i--)
     {
         // Set the second

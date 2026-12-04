@@ -244,8 +244,7 @@ static void print_mem_fault(uint32_t status)
     }
     else
     {
-        // Return if no bits are set
-        Uart0::put_str("Uknown\r\n");
+        Uart0::put_str("Unknown\r\n");
     }
 
     // Print address if valid bit set
@@ -258,7 +257,7 @@ static void print_mem_fault(uint32_t status)
     else
     {
         // Return if no bits are set
-        Uart0::put_str("Uknown\r\n");
+        Uart0::put_str("Address: Unknown\r\n");
     }
 }
 
